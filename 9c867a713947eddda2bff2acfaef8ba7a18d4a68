@@ -1,0 +1,43 @@
+node:
+  topic: project-docs - docs
+  goal: add Claude Code project guide with architecture and constraints
+  delta_s: 0.18
+  zone: safe
+  lambda: convergent
+  insight: centralized project knowledge for LLM-assisted development
+  type: hard
+  bridge: undocumented project → structured CLAUDE.md with conventions and constraints
+  speculative: no
+  metrics:
+    W_c: -0.12
+    P: 0.90
+    E_res: 0.95
+    BBMC_residue: 0.05
+    infrastructure_enhancement: developer onboarding and AI-assisted workflow guidance
+
+analysis:
+  delta_s:
+    value: 0.18
+    zone: safe
+    impact: small additive change, 68 lines across 2 files, no code logic affected
+
+  lambda:
+    pattern: convergent
+    reasoning: documentation consolidation, single clear direction
+
+  bbpf:
+    bridge: no project guide → comprehensive CLAUDE.md
+    paths:
+      - path_1: single doc covering all aspects (selected)
+
+  bbmc:
+    residue: 0.05
+    assessment: clean addition, no redundancy introduced
+
+  semantic_bridge:
+    from: project without centralized Claude Code instructions
+    to: project with architecture docs, conventions, and constraints
+
+memory:
+  action: record
+  reason: establishes project documentation baseline
