@@ -1,0 +1,57 @@
+# covcat configuration
+# Place this file in your project root as covcat.yml
+
+coverage:
+  # Enable/disable coverage annotation
+  enabled: true
+
+  # Default annotation tier: compact | standard | verbose
+  defaultFormat: standard
+
+  # Show covered lines with | marker (false = only annotate uncovered)
+  showCoveredLines: true
+
+  # Show execution hit counts (verbose tier)
+  showHitCounts: false
+
+  # Show directional branch details (e.g., "else never taken")
+  showBranchDetails: true
+
+  # Max token budget for annotations (0 = unlimited)
+  maxAnnotationTokensBudget: 0
+
+  # Staleness handling: warn-and-show | warn-and-hide | silent-hide | error
+  stalenessMode: warn-and-show
+
+  # Staleness check: mtime | linecount | hash
+  stalenessCheckLevel: mtime
+
+  # Coverage file discovery
+  discovery:
+    # Max directory walk depth to find project root
+    maxWalkDepth: 10
+
+    # Additional coverage file paths to probe
+    additionalCandidates: []
+
+    # Explicit coverage file path (overrides auto-discovery)
+    # coveragePath: coverage/lcov.info
+
+  # Daemon configuration
+  daemon:
+    # Enable daemon for fast cached evaluation
+    enabled: true
+
+    # Unix socket path (default: .covcat/daemon.sock)
+    # socketPath: .covcat/daemon.sock
+
+    # Watch coverage files for changes
+    watchFiles: true
+
+    # Cache settings
+    cache:
+      # Maximum number of cached coverage files
+      maxEntries: 500
+
+      # Maximum cache memory in MB
+      maxMemoryMB: 128
