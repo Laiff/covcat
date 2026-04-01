@@ -1,0 +1,43 @@
+node:
+  topic: gitignore-fix - fix
+  goal: unblock .lcov test fixtures from gitignore exclusion
+  delta_s: 0.12
+  zone: safe
+  lambda: convergent
+  insight: gitignore was excluding `.lcov` files needed as test fixtures — added negation rule and committed `sample.lcov` (23 lines) for LCOV adapter testing
+  type: soft
+  bridge: blocked fixtures → unblocked .lcov test data
+  speculative: no
+  metrics:
+    W_c: -0.03
+    P: 0.95
+    E_res: 0.97
+    BBMC_residue: 0.03
+    infrastructure_enhancement: test fixture accessibility
+
+analysis:
+  delta_s:
+    value: 0.12
+    zone: safe
+    impact: 24 lines across 2 files — `.gitignore` (1 line), `sample.lcov` (23 lines)
+
+  lambda:
+    pattern: convergent
+    reasoning: targeted bugfix, single clear correction
+
+  bbpf:
+    bridge: excluded fixtures → included fixtures
+    paths:
+      - path_1: gitignore negation rule (selected)
+
+  bbmc:
+    residue: 0.03
+    assessment: minimal change, no redundancy
+
+  semantic_bridge:
+    from: .lcov test fixtures excluded by gitignore
+    to: .lcov fixtures tracked and available for LCOV adapter tests
+
+memory:
+  action: soft_record
+  reason: small fix, low semantic weight but unblocks test data
