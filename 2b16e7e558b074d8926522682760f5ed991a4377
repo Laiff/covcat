@@ -1,0 +1,44 @@
+node:
+  topic: daemon - feat
+  goal: add Unix socket IPC server with LRU coverage cache and file watch invalidation
+  delta_s: 0.50
+  zone: transit
+  lambda: divergent
+  insight: new subsystem — `server.ts` (316 lines) implements Unix socket IPC with PID file lifecycle; `cache.ts` (136 lines) adds LRU cache (500 entries, 128MB) with `fs.watch` invalidation for zero-latency repeated queries
+  type: hard
+  bridge: CLI-only tool → persistent daemon with cached coverage
+  speculative: no
+  metrics:
+    W_c: 0.15
+    P: 0.78
+    E_res: 0.82
+    BBMC_residue: 0.18
+    infrastructure_enhancement: persistent background service with intelligent caching
+
+analysis:
+  delta_s:
+    value: 0.50
+    zone: transit
+    impact: 452 lines across 2 files — `server.ts` (316), `cache.ts` (136); introduces new architectural subsystem
+
+  lambda:
+    pattern: divergent
+    reasoning: introduces entirely new subsystem (daemon) orthogonal to CLI pipeline
+
+  bbpf:
+    bridge: stateless CLI → stateful daemon with cache
+    paths:
+      - path_1: Unix socket IPC with LRU cache (selected)
+      - path_2: HTTP server alternative (not chosen)
+
+  bbmc:
+    residue: 0.18
+    assessment: new subsystem adds complexity; cache logic is well-encapsulated
+
+  semantic_bridge:
+    from: stateless CLI-only tool
+    to: daemon-capable tool with persistent LRU cache and file watch invalidation
+
+memory:
+  action: record
+  reason: significant architectural addition — daemon mode enables IDE integration and performance optimization
