@@ -1,0 +1,43 @@
+node:
+  topic: claude-skill - feat
+  goal: define Claude Code SKILL for covcat and add example YAML config
+  delta_s: 0.35
+  zone: safe
+  lambda: convergent
+  insight: two-file addition — `SKILL.md` (122 lines) defines the `/covcat` slash command with LNCAF rendering capabilities; `covcat.yml` (57 lines) provides example configuration with all options documented
+  type: hard
+  bridge: CLI-only tool → Claude Code integrated skill with example config
+  speculative: no
+  metrics:
+    W_c: -0.08
+    P: 0.85
+    E_res: 0.90
+    BBMC_residue: 0.10
+    infrastructure_enhancement: AI-assistant integration and user configuration example
+
+analysis:
+  delta_s:
+    value: 0.35
+    zone: safe
+    impact: 179 lines across 2 files — `SKILL.md` (122), `covcat.yml` (57)
+
+  lambda:
+    pattern: convergent
+    reasoning: documentation and configuration, single integration direction
+
+  bbpf:
+    bridge: standalone CLI → Claude Code skill integration
+    paths:
+      - path_1: SKILL.md + example config (selected)
+
+  bbmc:
+    residue: 0.10
+    assessment: clean addition, no overlap with existing docs
+
+  semantic_bridge:
+    from: CLI tool without AI assistant integration
+    to: Claude Code skill with documented configuration
+
+memory:
+  action: record
+  reason: enables AI-assisted workflow, key integration point
