@@ -13,17 +13,21 @@
 import { Command } from 'commander';
 import { resolve } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { loadConfig, findProjectRoot } from './core/config.js';
 import { runPipeline } from './cli/pipeline.js';
 import { DaemonClient, DaemonServer } from './daemon/server.js';
 import type { AnnotationTier } from './core/types.js';
+
+const require = createRequire(import.meta.url);
+const pkg = require('../package.json') as { version: string };
 
 const program = new Command();
 
 program
   .name('covcat')
   .description('LLM-native coverage-annotated file viewer. Renders LNCAF format.')
-  .version('0.1.0');
+  .version(pkg.version);
 
 // ── Main command: covcat <file> ─────────────────────────────────
 

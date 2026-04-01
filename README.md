@@ -5,22 +5,23 @@
 covcat reads a source file and overlays code coverage data from your test suite, producing output in [LNCAF](llm-code-coverage-representation/FINAL-SYNTHESIS.md) (LLM-Native Coverage Annotation Format) --- a text format designed for AI consumption, not human IDE gutters. Every executable line gets a coverage gutter marker. An LLM reading covcat output goes from *coverage-blind* to *coverage-aware* in a single tool call.
 
 ```
-/* COV: src/orders.ts | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function
-   Collected: 2026-04-01 | lines: 5/12 (42%) | branches: 1/4 (25%)
-*/
-[FN+]     1->function processOrder(order: Order): Result {
-|         2->  const validated = validateOrder(order);
-?         3->  if (!validated) {                            [branch: else never taken]
-.         4->    throw new ValidationError('Invalid order');
-.         5->  }
-|         6->  const pricing = calculatePrice(order.items);
-?         7->  if (pricing.discount > 0) {                  [branch: both paths uncovered]
-.         8->    applyDiscount(pricing);
-.         9->  } else {
-.        10->    pricing.discount = 0;
-.        11->  }
-|        12->  return fulfillOrder(order, pricing);
-         13->}
+<system-reminder>
+COV: src/orders.ts | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function
+Collected: 2026-04-01 | lines: 5/12 (42%) | branches: 1/4 (25%)
+</system-reminder>
+[FN+]     1→function processOrder(order: Order): Result {
+|         2→  const validated = validateOrder(order);
+?         3→  if (!validated) {                            [branch: else never taken]
+.         4→    throw new ValidationError('Invalid order');
+.         5→  }
+|         6→  const pricing = calculatePrice(order.items);
+?         7→  if (pricing.discount > 0) {                  [branch: both paths uncovered]
+.         8→    applyDiscount(pricing);
+.         9→  } else {
+.        10→    pricing.discount = 0;
+.        11→  }
+|        12→  return fulfillOrder(order, pricing);
+         13→}
 ```
 
 An LLM reading this immediately knows: line 4 is untested (`.`), line 3 has a partial branch (`?`) where the else path is never taken, and lines 8--11 have zero coverage. Instead of guessing what needs testing, it can write `"a test where validateOrder returns false"` --- a concrete, actionable instruction derived from the annotation.
@@ -47,18 +48,16 @@ An LLM reading this immediately knows: line 4 is untested (`.`), line 3 has a pa
 ## Installation
 
 ```bash
-# Clone and install
-git clone <repo-url> covcat && cd covcat
-yarn install
+# Install from npm
+npm install -g coverage-cat
 
-# Build
-yarn build
-
-# Link globally (optional)
-npm link
+# Or run without installing
+npx coverage-cat src/utils.ts
 ```
 
-Requires **Node.js 18+** and **Yarn 4**.
+The npm package is published as **`coverage-cat`** and installs the `covcat` binary.
+
+Requires **Node.js 18+**.
 
 ---
 
@@ -69,7 +68,7 @@ Requires **Node.js 18+** and **Yarn 4**.
 yarn test:coverage        # or: npx vitest --coverage
 
 # 2. View coverage-annotated source
-npx covcat src/utils.ts
+covcat src/utils.ts
 
 # 3. That's it. covcat auto-discovers coverage data.
 ```
@@ -99,9 +98,9 @@ Minimal. Single-char gutter only. Best for large files (800+ lines) or batch sca
 
 ```
 // cov: | covered  . uncovered  ? partial branch
-|  1->export function add(a, b) {
-|  2->  return a + b;
-   3->}
+|  1→export function add(a, b) {
+|  2→  return a + b;
+   3→}
 ```
 
 ### Standard Tier (~1.6 tokens/line) --- **default**
@@ -109,15 +108,16 @@ Minimal. Single-char gutter only. Best for large files (800+ lines) or batch sca
 Gutter + function markers + directional branch suffixes. Best for interactive agentic workflows and test generation.
 
 ```
-/* COV: src/math.ts | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function
-   Collected: 2026-04-01 | lines: 6/8 (75%) | branches: 1/2 (50%)
-*/
-[FN+]     1->export function divide(a: number, b: number): number {
-?         2->  if (b === 0) {                               [branch: else never taken]
-.         3->    return 0;
-.         4->  }
-|         5->  return a / b;
-          6->}
+<system-reminder>
+COV: src/math.ts | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function
+Collected: 2026-04-01 | lines: 6/8 (75%) | branches: 1/2 (50%)
+</system-reminder>
+[FN+]     1→export function divide(a: number, b: number): number {
+?         2→  if (b === 0) {                               [branch: else never taken]
+.         3→    return 0;
+.         4→  }
+|         5→  return a / b;
+          6→}
 ```
 
 ### Verbose Tier (~5-7 tokens/line)
@@ -125,13 +125,14 @@ Gutter + function markers + directional branch suffixes. Best for interactive ag
 Hit counts + function-level gap summary. Best for single-function deep analysis or hot-path review.
 
 ```
-/* COV: src/orders.ts | ...
-   Top gaps: L4-5, L10-11
-*/
-[FN+:42]  1->function processOrder(order: Order): Result {
-|:42      2->  const validated = validateOrder(order);
-?         3->  if (!validated) {                            [branch: if-true never taken]
-.         4->    throw new ValidationError('Invalid order');
+<system-reminder>
+COV: src/orders.ts | ...
+Top gaps: L4-5, L10-11
+</system-reminder>
+[FN+:42]  1→function processOrder(order: Order): Result {
+|:42      2→  const validated = validateOrder(order);
+?         3→  if (!validated) {                            [branch: if-true never taken]
+.         4→    throw new ValidationError('Invalid order');
 ```
 
 ### Directional Branch Encoding
@@ -427,7 +428,7 @@ src/
 
 ## Claude SKILL Integration
 
-covcat ships with a Claude SKILL definition at `.claude/skills/covcat/SKILL.md`. When installed in a Claude Code project, it enables natural-language triggers:
+covcat ships with a Claude SKILL definition at `skills/covcat/SKILL.md`. When installed in a Claude Code project, it enables natural-language triggers:
 
 - *"show coverage for src/utils.ts"*
 - *"what's untested in this file?"*
@@ -441,7 +442,8 @@ The SKILL definition includes the full LNCAF gutter reference, usage examples, a
 ## Development
 
 ```bash
-# Install dependencies
+# Clone and setup
+git clone <repo-url> covcat && cd covcat
 yarn install
 
 # Build TypeScript
@@ -490,6 +492,7 @@ score = stmts_pct * 0.60 + branches_pct * 0.25 + fns_pct * 0.15
 ```bash
 ./scripts/score.sh          # Human-readable
 ./scripts/score.sh --json   # Machine-readable
+./scripts/score.sh --gaps   # Scores + LNCAF-annotated source for lowest-scoring module
 ```
 
 ---

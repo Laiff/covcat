@@ -86,17 +86,18 @@ function renderLegend(coverage: FileCoverage, tier: AnnotationTier): string {
     ? coverage.collectedAt.toISOString().slice(0, 10)
     : 'unknown';
 
-  let legend = `/* COV: ${fileName} | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function\n`;
-  legend += `   Collected: ${dateStr} | lines: ${s.linesCovered}/${s.linesTotal} (${linePct}%) | branches: ${s.branchesCovered}/${s.branchesTotal} (${branchPct}%)`;
+  let legend = `<system-reminder>\n`;
+  legend += `COV: ${fileName} | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function\n`;
+  legend += `Collected: ${dateStr} | lines: ${s.linesCovered}/${s.linesTotal} (${linePct}%) | branches: ${s.branchesCovered}/${s.branchesTotal} (${branchPct}%)`;
 
   if (tier === 'verbose') {
     const uncoveredRanges = getUncoveredRanges(coverage);
     if (uncoveredRanges.length > 0) {
-      legend += `\n   Top gaps: ${uncoveredRanges.slice(0, 5).join(', ')}`;
+      legend += `\nTop gaps: ${uncoveredRanges.slice(0, 5).join(', ')}`;
     }
   }
 
-  legend += '\n*/';
+  legend += '\n</system-reminder>';
   return legend;
 }
 

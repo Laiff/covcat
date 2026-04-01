@@ -75,9 +75,10 @@ covcat daemon stop        # Shutdown daemon
 
 ### Standard Tier Example
 ```
-/* COV: src/orders.ts | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function
-   Collected: 2026-04-01 | lines: 5/12 (42%) | branches: 1/4 (25%)
-*/
+<system-reminder>
+COV: src/orders.ts | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function
+Collected: 2026-04-01 | lines: 5/12 (42%) | branches: 1/4 (25%)
+</system-reminder>
 [FN+]     1→function processOrder(order) {
 |         2→  const validated = validateOrder(order);
 ?         3→  if (!validated) {                          [branch: else never taken]

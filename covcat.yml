@@ -6,7 +6,7 @@ coverage:
   enabled: true
 
   # Default annotation tier: compact | standard | verbose
-  defaultFormat: standard
+  defaultFormat: verbose
 
   # Show covered lines with | marker (false = only annotate uncovered)
   showCoveredLines: true

@@ -541,7 +541,7 @@ describe('DaemonServer', () => {
       });
 
       expect(response.ok).toBe(true);
-      // Compact tier uses the "// cov:" legend, not "/* COV:"
+      // Compact tier uses the "// cov:" legend, not "<system-reminder>"
       expect(response.data).toContain('// cov:');
     });
   });

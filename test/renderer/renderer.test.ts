@@ -52,7 +52,9 @@ describe('LNCAF Renderer', () => {
     const output = renderAnnotatedSource(sourceLines, coverage, { tier: 'standard' });
 
     // Should have standard header with file name and stats
-    expect(output).toContain('/* COV:');
+    expect(output).toContain('<system-reminder>');
+    expect(output).toContain('COV:');
+    expect(output).toContain('</system-reminder>');
     expect(output).toContain('lines:');
     expect(output).toContain('branches:');
 
