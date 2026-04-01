@@ -154,3 +154,6 @@ dist
 .pnp.*
 
 .idea
+
+# Claude personal config
+CLAUDE.local.md
