@@ -1,10 +1,30 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import * as fs from 'node:fs';
 import * as net from 'node:net';
+import { EventEmitter } from 'node:events';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DaemonServer, DaemonClient } from '../../src/daemon/server.js';
 import type { ResolvedConfig } from '../../src/core/config.js';
+
+// Track captured fs.watch instances for testing callbacks
+const capturedWatchers: Array<{ path: string; callback: (...args: any[]) => void; emitter: EventEmitter }> = [];
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...actual,
+    watch: (filePath: string, ...args: any[]) => {
+      // Extract the callback (can be 2nd or 3rd arg depending on overload)
+      const cb = typeof args[0] === 'function' ? args[0] : args[1];
+      const emitter = new EventEmitter();
+      emitter.close = vi.fn();
+      capturedWatchers.push({ path: filePath as string, callback: cb, emitter });
+      return emitter;
+    },
+  };
+});
 
 function makeConfig(socketPath: string): ResolvedConfig {
   return {
@@ -523,6 +543,126 @@ describe('DaemonServer', () => {
       expect(response.ok).toBe(true);
       // Compact tier uses the "// cov:" legend, not "/* COV:"
       expect(response.data).toContain('// cov:');
+    });
+  });
+
+  describe('stop() closes this.watcher when assigned', () => {
+    it('closes this.watcher and nulls it during stop', async () => {
+      const config = makeConfig(socketPath);
+      server = new DaemonServer(config);
+      await server.start();
+
+      // Directly assign a mock FSWatcher to this.watcher (which is normally never set
+      // because watchCoverageFile stores in a local variable).
+      const closeFn = vi.fn();
+      (server as any).watcher = { close: closeFn } as unknown as fs.FSWatcher;
+
+      await server.stop();
+
+      expect(closeFn).toHaveBeenCalled();
+      expect((server as any).watcher).toBeNull();
+    });
+  });
+
+  describe('fs.watch callbacks in watchCoverageFile', () => {
+    beforeEach(() => {
+      capturedWatchers.length = 0;
+    });
+
+    it('change callback invalidates the cache', async () => {
+      const config = makeConfig(socketPath);
+      config.daemon.watchFiles = true;
+      server = new DaemonServer(config);
+      await server.start();
+
+      // Populate cache with an entry
+      const cache = (server as any).cache;
+      const coverageMap = new Map();
+      coverageMap.set('/src/app.ts', {
+        filePath: '/src/app.ts',
+        sourceHash: null,
+        collectedAt: null,
+        source: { language: 'typescript', tool: 'istanbul', sourceFormat: 'istanbul-json' },
+        lines: new Map(),
+        summary: { linesTotal: 0, linesCovered: 0, branchesTotal: 0, branchesCovered: 0, functionsTotal: 0, functionsCovered: 0 },
+      });
+      cache.set('/fake/coverage.json', coverageMap, 1000);
+      expect(cache.size).toBe(1);
+
+      // Call watchCoverageFile — our mocked fs.watch captures the callback
+      (server as any).watchCoverageFile('/fake/coverage.json');
+      expect((server as any).watchedPaths.has('/fake/coverage.json')).toBe(true);
+
+      // Find the captured watcher and invoke the change callback
+      const captured = capturedWatchers.find(w => w.path === '/fake/coverage.json');
+      expect(captured).toBeDefined();
+      captured!.callback(); // Fires the change callback: this.cache.invalidate(...)
+
+      expect(cache.size).toBe(0); // invalidated
+    });
+
+    it('error callback removes from watchedPaths', async () => {
+      const config = makeConfig(socketPath);
+      config.daemon.watchFiles = true;
+      server = new DaemonServer(config);
+      await server.start();
+
+      // Call watchCoverageFile — our mocked fs.watch captures the watcher emitter
+      (server as any).watchCoverageFile('/fake/coverage.json');
+      expect((server as any).watchedPaths.has('/fake/coverage.json')).toBe(true);
+
+      // Find the captured watcher and emit 'error'
+      const captured = capturedWatchers.find(w => w.path === '/fake/coverage.json');
+      expect(captured).toBeDefined();
+      captured!.emitter.emit('error', new Error('watch error'));
+
+      expect((server as any).watchedPaths.has('/fake/coverage.json')).toBe(false);
+    });
+  });
+
+  describe('handleRequest catches non-Error throws', () => {
+    it('returns String(err) when a non-Error is thrown', async () => {
+      const config = makeConfig(socketPath);
+      server = new DaemonServer(config);
+      await server.start();
+
+      // Mock handleAnnotate to throw a string (non-Error)
+      (server as any).handleAnnotate = () => {
+        throw 'string-error-value';
+      };
+
+      const client = new DaemonClient(socketPath);
+      const response = await client.send({
+        type: 'annotate',
+        filePath: '/tmp/anything.ts',
+      });
+
+      expect(response.ok).toBe(false);
+      expect(response.error).toBe('string-error-value');
+    });
+  });
+
+  describe('handleConnection empty line branch', () => {
+    it('skips empty lines in newline-delimited stream', async () => {
+      const config = makeConfig(socketPath);
+      server = new DaemonServer(config);
+      await server.start();
+
+      // Send request with leading empty lines: "\n\n{json}\n"
+      const response = await new Promise<string>((resolve, reject) => {
+        const socket = net.createConnection(socketPath, () => {
+          // Multiple newlines before the actual JSON — the empty strings from split
+          // exercise the `if (line.trim())` else branch (line 106)
+          socket.write('\n\n' + JSON.stringify({ type: 'status' }) + '\n');
+        });
+        let data = '';
+        socket.on('data', (chunk) => { data += chunk.toString(); });
+        socket.on('end', () => resolve(data));
+        socket.on('error', reject);
+      });
+
+      const parsed = JSON.parse(response.trim());
+      expect(parsed.ok).toBe(true);
     });
   });
 
