@@ -1,0 +1,43 @@
+node:
+  topic: cli-pipeline - feat
+  goal: wire commander-based CLI entry point with coverage annotation pipeline
+  delta_s: 0.45
+  zone: transit
+  lambda: convergent
+  insight: two files completing the pipeline — `pipeline.ts` orchestrates discovery→detect→parse→render with file path matching (absolute→suffix→filename fallback); `index.ts` provides commander CLI with `covcat <file>` and daemon subcommands
+  type: hard
+  bridge: isolated components → integrated CLI application
+  speculative: no
+  metrics:
+    W_c: 0.10
+    P: 0.83
+    E_res: 0.87
+    BBMC_residue: 0.12
+    infrastructure_enhancement: end-to-end CLI pipeline integration
+
+analysis:
+  delta_s:
+    value: 0.45
+    zone: transit
+    impact: 372 lines across 2 files — `pipeline.ts` (140), `index.ts` (232)
+
+  lambda:
+    pattern: convergent
+    reasoning: integration commit connecting existing modules into a linear pipeline
+
+  bbpf:
+    bridge: separate modules → unified CLI pipeline
+    paths:
+      - path_1: commander with pipeline orchestration (selected)
+
+  bbmc:
+    residue: 0.12
+    assessment: clean integration layer, minimal duplication
+
+  semantic_bridge:
+    from: library modules without user-facing entry point
+    to: functional CLI tool with `covcat <file>` command
+
+memory:
+  action: record
+  reason: makes the project usable — first time all pipeline stages connect
