@@ -1,0 +1,43 @@
+node:
+  topic: research-corpus - docs
+  goal: add LNCAF research corpus analyzing 13 coverage formats and 17 AI-coverage tools
+  delta_s: 0.70
+  zone: risk
+  lambda: divergent
+  insight: massive research addition — 14 files, 13984 lines covering format taxonomy, inline annotation design, token efficiency benchmarks, multi-language semantics, LLM reasoning patterns, existing tool survey, Read tool integration, plus 3 cluster syntheses and final implementation roadmap; this is the empirical foundation for all LNCAF design decisions
+  type: hard
+  bridge: undocumented design rationale → comprehensive research corpus
+  speculative: no
+  metrics:
+    W_c: 0.25
+    P: 0.70
+    E_res: 0.75
+    BBMC_residue: 0.25
+    infrastructure_enhancement: empirical research foundation for LNCAF format design
+
+analysis:
+  delta_s:
+    value: 0.70
+    zone: risk
+    impact: 13984 lines across 14 files; documentation-only (no code risk), but high volume creates significant semantic surface area
+
+  lambda:
+    pattern: divergent
+    reasoning: broad multi-topic research — 7 seed papers, 3 cluster syntheses, final synthesis, and implementation roadmap cover orthogonal domains
+
+  bbpf:
+    bridge: no design rationale → fully documented research
+    paths:
+      - path_1: seed research → cluster synthesis → final synthesis (selected)
+
+  bbmc:
+    residue: 0.25
+    assessment: intentional redundancy between seed papers and cluster syntheses for cross-referencing; some overlap across clusters
+
+  semantic_bridge:
+    from: project with no documented design rationale
+    to: comprehensive research corpus with empirical evidence for every LNCAF design choice
+
+memory:
+  action: record
+  reason: foundational research — justifies co-location, asymmetric density, directional encoding, and prefix placement principles
