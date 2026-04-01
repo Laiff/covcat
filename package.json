@@ -1,0 +1,41 @@
+{
+  "name": "covcat",
+  "version": "0.1.0",
+  "description": "LLM-native coverage-annotated file viewer. Renders LNCAF format for AI-readable code coverage.",
+  "type": "module",
+  "bin": "./bin/covcat.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts src/adapters/istanbul.ts",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest --coverage --run",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "coverage",
+    "llm",
+    "code-coverage",
+    "lncaf",
+    "cli",
+    "annotation"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.0",
+    "commander": "^13.1.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^4.1.2",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.2"
+  },
+  "packageManager": "yarn@4.13.0"
+}
