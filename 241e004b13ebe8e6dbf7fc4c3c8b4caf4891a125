@@ -1,0 +1,44 @@
+node:
+  topic: renderer+docs - feat
+  goal: adopt <system-reminder> XML tags for coverage banner and update docs for npm publishing as coverage-cat
+  delta_s: 0.45
+  zone: transit
+  lambda: convergent
+  insight: replacing /* */ comment banner with <system-reminder> tags leverages LLM attention primacy for coverage metadata; simultaneously aligning docs with npm-published package identity
+  type: hard
+  bridge: "/* COV: */ comment banner + git-clone install + hardcoded version → <system-reminder> tag banner + npm install coverage-cat + dynamic version"
+  speculative: no
+  metrics:
+    W_c: -0.12
+    P: 0.88
+    E_res: 0.85
+    BBMC_residue: 0.08
+    infrastructure_enhancement: banner format modernized for LLM consumption, npm publishing docs complete
+
+analysis:
+  delta_s:
+    value: 0.45
+    zone: transit
+    impact: 135 lines across 9 files, moderate scope touching renderer, tests, docs, config
+
+  lambda:
+    pattern: convergent
+    reasoning: all changes converge toward two clear goals — LLM-optimized banner format and npm publishing readiness
+
+  bbpf:
+    bridge: "comment syntax → XML tag syntax for banner; clone workflow → npm install workflow"
+    paths:
+      - path_1: "<system-reminder> tags (selected — LLM attention primacy)"
+      - path_2: "XML with attributes (rejected — over-structured for content)"
+
+  bbmc:
+    residue: 0.08
+    assessment: clean transformation, research docs intentionally left unchanged as historical reference
+
+  semantic_bridge:
+    from: "/* COV: */ comment banner, hardcoded version 0.1.0, git-clone installation"
+    to: "<system-reminder> tag banner, dynamic version from package.json, npm install coverage-cat"
+
+memory:
+  action: record
+  reason: significant format change affecting all downstream LLM consumers of covcat output
