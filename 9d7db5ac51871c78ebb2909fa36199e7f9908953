@@ -1,0 +1,44 @@
+node:
+  topic: adapters - feat
+  goal: implement Istanbul JSON and LCOV coverage parsers with format auto-detection
+  delta_s: 0.48
+  zone: transit
+  lambda: divergent
+  insight: two adapter implementations following `CoverageAdapter` interface — Istanbul extracts directional branch data from `branchMap.type`, LCOV provides ratio-only fallback; `detect.ts` routes by extension + content sniffing
+  type: hard
+  bridge: core types → concrete coverage format parsers
+  speculative: no
+  metrics:
+    W_c: 0.12
+    P: 0.80
+    E_res: 0.85
+    BBMC_residue: 0.15
+    infrastructure_enhancement: pluggable coverage format parsing
+
+analysis:
+  delta_s:
+    value: 0.48
+    zone: transit
+    impact: 428 lines across 3 files — `istanbul.ts` (203), `lcov.ts` (179), `detect.ts` (46)
+
+  lambda:
+    pattern: divergent
+    reasoning: two parallel parser implementations with shared detection layer
+
+  bbpf:
+    bridge: abstract types → concrete parsers
+    paths:
+      - path_1: Istanbul JSON with directional branches (implemented)
+      - path_2: LCOV with ratio-only fallback (implemented)
+
+  bbmc:
+    residue: 0.15
+    assessment: some structural similarity between adapters by design (shared interface)
+
+  semantic_bridge:
+    from: core types without any parser implementations
+    to: two working coverage adapters with format auto-detection
+
+memory:
+  action: record
+  reason: first concrete implementations of the adapter pattern, critical pipeline stage
