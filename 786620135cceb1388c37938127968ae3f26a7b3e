@@ -1,0 +1,43 @@
+node:
+  topic: readme - docs
+  goal: add comprehensive README with installation, usage, architecture, and LNCAF format reference
+  delta_s: 0.52
+  zone: transit
+  lambda: convergent
+  insight: single-file 516-line README synthesizing project purpose, CLI usage, daemon operation, LNCAF tier examples, architecture diagram, adapter extension guide, and configuration reference into one public-facing document
+  type: hard
+  bridge: project without public documentation → comprehensive README
+  speculative: no
+  metrics:
+    W_c: 0.08
+    P: 0.82
+    E_res: 0.85
+    BBMC_residue: 0.15
+    infrastructure_enhancement: public documentation and user onboarding
+
+analysis:
+  delta_s:
+    value: 0.52
+    zone: transit
+    impact: 516 lines in single file `README.md`; high-density documentation synthesizing all project aspects
+
+  lambda:
+    pattern: convergent
+    reasoning: synthesis document — consolidates existing knowledge into one coherent narrative
+
+  bbpf:
+    bridge: undocumented project → public README
+    paths:
+      - path_1: comprehensive single README (selected)
+
+  bbmc:
+    residue: 0.15
+    assessment: some overlap with research corpus and SKILL.md by design (README must be self-contained)
+
+  semantic_bridge:
+    from: project with internal docs only
+    to: comprehensive public-facing README with full usage and architecture guide
+
+memory:
+  action: record
+  reason: primary user-facing documentation, essential for project adoption
