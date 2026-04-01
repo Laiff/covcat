@@ -111,17 +111,17 @@ function renderLine(
   opts: AnnotationOptions,
 ): string {
   const lineNumStr = String(lineNum).padStart(padWidth);
+  const arrow = '→';
 
   if (!lc) {
     // Non-executable: no coverage data for this line
     if (tier === 'compact') {
-      return `${GUTTER.nonExecutable} ${lineNumStr}->${source}`;
+      return `${GUTTER.nonExecutable} ${lineNumStr}${arrow}${source}`;
     }
-    return `     ${lineNumStr.padStart(padWidth + 1)}->${source}`;
+    return `${GUTTER.nonExecutable.padEnd(9)}${lineNumStr}${arrow}${source}`;
   }
 
   const gutter = getGutter(lc);
-  const arrow = '->';
 
   if (tier === 'compact') {
     return `${gutter} ${lineNumStr}${arrow}${source}`;
@@ -237,6 +237,6 @@ function renderPlain(sourceLines: string[]): string {
   const padWidth = String(sourceLines.length).length;
   return sourceLines.map((line, i) => {
     const lineNum = String(i + 1).padStart(padWidth);
-    return `     ${lineNum}->${line}`;
+    return `     ${lineNum}→${line}`;
   }).join('\n');
 }

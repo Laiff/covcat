@@ -105,8 +105,8 @@ describe('runPipeline', () => {
       expect(result.hasCoverage).toBe(false);
       expect(result.coverageFilePath).toBeUndefined();
       expect(result.summary).toBeUndefined();
-      expect(result.output).toContain('1->');
-      expect(result.output).toContain('2->');
+      expect(result.output).toContain('1→');
+      expect(result.output).toContain('2→');
       expect(result.parseTimeMs).toBeGreaterThanOrEqual(0);
     });
   });
@@ -192,7 +192,7 @@ describe('runPipeline', () => {
       });
 
       expect(result.hasCoverage).toBe(false);
-      expect(result.output).toContain('1->');
+      expect(result.output).toContain('1→');
     });
 
     it('passes showBranchDetails=false and showHitCounts=true', async () => {

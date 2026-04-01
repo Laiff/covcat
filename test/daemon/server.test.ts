@@ -188,7 +188,7 @@ describe('DaemonServer', () => {
       });
 
       expect(response.ok).toBe(true);
-      expect(response.data).toContain('1->');
+      expect(response.data).toContain('1→');
       expect(response.cached).toBe(false);
     });
 

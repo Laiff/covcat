@@ -15,9 +15,9 @@ describe('LNCAF Renderer', () => {
     const source = ['const x = 1;', 'const y = 2;', 'export { x, y };'];
     const output = renderAnnotatedSource(source, null);
 
-    expect(output).toContain('1->const x = 1;');
-    expect(output).toContain('2->const y = 2;');
-    expect(output).toContain('3->export { x, y };');
+    expect(output).toContain('1→const x = 1;');
+    expect(output).toContain('2→const y = 2;');
+    expect(output).toContain('3→export { x, y };');
   });
 
   it('renders compact tier with correct gutter markers', async () => {
@@ -33,13 +33,13 @@ describe('LNCAF Renderer', () => {
     expect(output).toContain('// cov: | covered  . uncovered  ? partial branch');
 
     // Line 1: covered function entry
-    expect(output).toMatch(/[|?]\s+1->/);
+    expect(output).toMatch(/[|?]\s+1→/);
 
     // Line 4: uncovered (throw)
-    expect(output).toMatch(/\.\s+4->/);
+    expect(output).toMatch(/\.\s+4→/);
 
     // Line 12: covered (return)
-    expect(output).toMatch(/\|\s+12->/);
+    expect(output).toMatch(/\|\s+12→/);
   });
 
   it('renders standard tier with branch annotations', async () => {
@@ -96,7 +96,7 @@ describe('LNCAF Renderer', () => {
 
       // Line 2 (blank or comment-ish) should have space gutter if not in coverage
       // Find a line in the compact output that starts with space (non-executable)
-      const hasSpaceGutter = lines.some(l => l.startsWith('  ') && l.includes('->'));
+      const hasSpaceGutter = lines.some(l => l.startsWith('  ') && l.includes('→'));
       expect(hasSpaceGutter).toBe(true);
     });
 
@@ -502,7 +502,7 @@ describe('LNCAF Renderer', () => {
       const dataLine = outputLines.find(l => l.includes('// comment'));
       expect(dataLine).toBeDefined();
       // Should start with space padding (not | or . or ?)
-      expect(dataLine!).toMatch(/^\s+1->\/\/ comment$/);
+      expect(dataLine!).toMatch(/^\s+1→\/\/ comment$/);
     });
   });
 

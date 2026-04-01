@@ -1,6 +1,6 @@
-# Goal: Bring covcat test coverage from 39% to 90%
+# Goal: Bring covcat test coverage from 39% to 95%
 
-covcat is an LLM-native coverage-annotated file viewer that renders source files in LNCAF format. It has a CLI, a daemon with LRU cache, coverage file adapters (Istanbul JSON, LCOV), a 3-tier annotation renderer, YAML config loading, and auto-discovery. The renderer and adapters have decent tests. Everything else — config, discovery, pipeline, cache, daemon server — is at 0%. The agent should be able to grind through this: pick the lowest-scoring module, write tests, run coverage, commit if improved, repeat.
+covcat is an LLM-native coverage-annotated file viewer that renders source files in LNCAF format. It has a CLI, a daemon with LRU cache, coverage file adapters (Istanbul JSON, LCOV), a 3-tier annotation renderer, YAML config loading, and auto-discovery. The renderer and adapters have decent tests. Everything else — config, discovery, pipeline, cache, daemon server — is at 0%. The agent should be able to grind through this: pick the lowest-scoring module, write tests, run coverage, commit if improved, repeat. Push every module to 95%+ — use covcat's own LNCAF output to hunt down every remaining uncovered branch and edge case.
 
 ## Fitness Function
 
@@ -35,9 +35,9 @@ Weighted composite across all `src/` files (excluding `src/index.ts` CLI entry).
 
 Stop and report when ANY of:
 
-- Score reaches 90
-- Every module is at 80%+ individually
-- 5 consecutive iterations yield <2 point improvement
+- Score reaches 95
+- Every module is at 95%+ individually (excluding `types.ts` which has no executable code)
+- 5 consecutive iterations yield <1 point improvement
 - 30 iterations completed
 - Test suite takes longer than 30 seconds (something is wrong)
 
@@ -56,22 +56,50 @@ repeat:
   0. Read iterations.jsonl if it exists — note what's been tried and what worked
   1. ./scripts/score.sh --json > /tmp/before.json
   2. Read by_module scores — find the module with the lowest score
-  3. Within that module, identify untested functions (read the source, cross-reference with test files)
-  4. Pick the highest-impact action from the Action Catalog
-  5. Write the tests
-  6. yarn test (quick check — do they pass?)
-  7. ./scripts/score.sh --json > /tmp/after.json
-  8. Compare: if score improved, commit
-  9. If score unchanged, check if tests actually hit the right code paths — adjust and retry once
-  10. If still unchanged or regressed, revert and move to next action
-  11. Append to iterations.jsonl
+  3. Use covcat skill to view coverage-annotated source for the target module:
+       /covcat src/<module>/<file>.ts
+     This renders LNCAF inline annotations showing exactly which lines (`.`),
+     branches (`[branch: else never taken]`), and functions (`[FN-]`) are uncovered.
+     Use this output to prioritize which functions/branches to target — don't guess.
+  4. Cross-reference covcat output with existing test files to confirm what's already tested
+  5. Pick the highest-impact action from the Action Catalog, informed by the covcat annotations
+  6. Write the tests — target the specific uncovered lines/branches identified by covcat
+  7. yarn test (quick check — do they pass?)
+  8. Run covcat again on the same file to verify the new tests actually covered the intended lines:
+       /covcat src/<module>/<file>.ts
+     Uncovered markers (`.`) should have flipped to covered (`|`). If not, adjust tests.
+  9. ./scripts/score.sh --json > /tmp/after.json
+  10. Compare: if score improved, commit
+  11. If score unchanged, re-run covcat to identify what's still uncovered — adjust and retry once
+  12. If still unchanged or regressed, revert and move to next action
+  13. Append to iterations.jsonl
 ```
+
+### Tools & Skills Used in Each Iteration
+
+| Tool / Skill | When | Purpose |
+|-------------|------|---------|
+| `./scripts/score.sh --json` | Steps 1, 9 | Machine-readable composite score + per-module breakdown |
+| `./scripts/score.sh` | Ad hoc | Human-readable coverage summary |
+| `/covcat <file>` (skill) | Steps 3, 8, 11 | LNCAF-annotated source view — pinpoints exact uncovered lines, branches (`[branch: ...]`), and functions (`[FN-]`). Use **before** writing tests (to target gaps) and **after** (to verify coverage). |
+| `yarn test` | Step 7 | Quick pass/fail check before scoring |
+| `yarn test:coverage` | Ad hoc | Full V8 coverage report when deeper analysis needed |
+
+### Why covcat in the Loop
+
+covcat is the tool we're testing — but it's also the best tool for *guiding* test writing. Its LNCAF output co-locates coverage data on the same line as source code, so the agent sees exactly:
+- `|` — covered (skip)
+- `.` — uncovered statement (write a test that exercises this line)
+- `? [branch: else never taken]` — partial branch (write a test that takes the other path)
+- `[FN-] functionName` — uncovered function (call it in a test)
+
+This creates a feedback loop: run covcat → see gaps → write targeted tests → run covcat again → confirm gaps closed.
 
 Commit messages: `[COV:39→45] core: add tests for config loader and discovery`
 
 ## Action Catalog
 
-### core module (target: 0% → 85%+)
+### core module (target: 98% → 95%+ ✅ — maintain, cover remaining branches)
 
 | Action | Impact | How |
 |--------|--------|-----|
@@ -83,7 +111,7 @@ Commit messages: `[COV:39→45] core: add tests for config loader and discovery`
 | Test `discoverCoverage()` auto-discovery | +2-3 pts | Create a temp project structure with `package.json` and `coverage/coverage-final.json`. Call `discoverCoverage()` and verify it finds the coverage file. Test priority ordering (Istanbul before LCOV). |
 | Test `discoverCoverage()` with additionalCandidates | +1 pt | Pass custom candidate paths in config. Verify they're checked before defaults. |
 
-### daemon module (target: 0% → 80%+)
+### daemon module (target: 85% → 95%+)
 
 | Action | Impact | How |
 |--------|--------|-----|
@@ -96,7 +124,7 @@ Commit messages: `[COV:39→45] core: add tests for config loader and discovery`
 | Test `DaemonServer` annotate request | +3-4 pts | Start server, send annotate request via `DaemonClient`, verify response has `ok: true` and `data` contains annotated output. Use fixture coverage files. |
 | Test `DaemonServer` status request | +1-2 pts | Start server, send status request, verify response contains `pid`, `cacheSize`, `memoryMB`. |
 
-### cli module (target: 0% → 80%+)
+### cli module (target: 96% → 95%+ ✅ — harden edge cases)
 
 | Action | Impact | How |
 |--------|--------|-----|
@@ -106,7 +134,7 @@ Commit messages: `[COV:39→45] core: add tests for config loader and discovery`
 | Test `runPipeline()` with LCOV coverage | +1-2 pts | Same as Istanbul test but with LCOV fixture. Verify adapters are auto-selected. |
 | Test `runPipeline()` with non-existent file | +1 pt | Call with a non-existent path. Assert it throws with descriptive error. |
 
-### adapters module (target: 70% → 90%+)
+### adapters module (target: 95% → 95%+ ✅ — close remaining branch gaps)
 
 | Action | Impact | How |
 |--------|--------|-----|
@@ -115,7 +143,7 @@ Commit messages: `[COV:39→45] core: add tests for config loader and discovery`
 | Test Istanbul adapter edge cases | +1-2 pts | Empty coverage file, file not in coverage map, zero executable lines, switch/cond-expr/binary-expr branch types. |
 | Test LCOV adapter edge cases | +1-2 pts | Branch with `-` taken value (never-reached), missing BRF/BRH records, function names with commas, multiple SF records. |
 
-### renderer module (target: 91% → 95%+)
+### renderer module (target: 98% → 95%+ ✅ — polish remaining edge cases)
 
 | Action | Impact | How |
 |--------|--------|-----|
@@ -162,13 +190,48 @@ Things the agent will encounter:
 - **`types.ts` has 0% but contains no executable code** — It's all type declarations. The scoring script will report it but there's nothing to test. Don't worry about it.
 - **The `fork` import was removed from `index.ts`** — The daemon spawn uses `child_process.spawn` via dynamic import. Don't try to test the CLI entry point directly; test `pipeline.ts` and `server.ts` instead (which is why `index.ts` is excluded from coverage).
 
+## The 95%+ Push — Hunting the Last 5%
+
+Getting from 90% to 95%+ is harder than 0% to 90%. The easy wins are gone. What remains:
+
+### Strategy: covcat-guided branch hunting
+
+At this level, the composite score barely moves per test. The agent must:
+
+1. **Run `/covcat` on every source file** — not just the lowest module, all of them
+2. **Focus on `?` markers** (partial branches) — these are the richest remaining targets
+3. **Focus on `[FN-]` markers** — uncalled functions, even helper/internal ones
+4. **Look for error paths** — catch blocks, early returns on invalid input, edge-case guards
+5. **Look for platform/environment branches** — OS-specific paths, env var checks, fallback logic
+
+### What 95%+ requires per module
+
+| Module   | Current | Gap    | What remains                                                                                   |
+|----------|---------|--------|------------------------------------------------------------------------------------------------|
+| core     | 98%     | 2%     | Rare config edge cases, filesystem permission errors, deep nesting limits                      |
+| cli      | 96%     | 4%     | Pipeline error paths, unusual format combinations, concurrent access                           |
+| adapters | 95%     | 5%     | Malformed input edge cases, empty/corrupt coverage files, encoding issues                      |
+| daemon   | 85%     | **10%**| Socket error handlers, concurrent request handling, cache race conditions, watcher edge cases   |
+| renderer | 98%     | 2%     | Extreme line lengths, empty files, all-uncovered/all-covered edge cases                        |
+
+### Daemon — the hardest module
+
+Daemon is the main blocker at 85%. The remaining 10% includes:
+- Socket error handlers (ECONNREFUSED, EPIPE, timeout) — may need to mock `net.Socket`
+- `fs.watch` callback paths (file changed, file deleted, watcher error)
+- Concurrent request handling (multiple clients hitting server simultaneously)
+- Graceful shutdown during active request processing
+- PID file race conditions (stale file from crashed process)
+
+Use `/covcat src/daemon/server.ts` and `/covcat src/daemon/cache.ts` to see exactly which lines remain.
+
 ## When to Stop
 
 ```
 Starting score: 39
-Ending score:   NN
+Ending score:   NN (target: 95)
 Iterations:     N
 Changes made:   (list of test files created/modified)
-Remaining gaps: (modules still below 80%)
-Next actions:   (integration tests? E2E CLI tests? property-based testing?)
+Remaining gaps: (modules still below 95%)
+Next actions:   (property-based testing? E2E CLI tests? integration tests with real projects?)
 ```
