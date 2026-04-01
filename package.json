@@ -1,9 +1,18 @@
 {
   "name": "covcat",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "LLM-native coverage-annotated file viewer. Renders LNCAF format for AI-readable code coverage.",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "bin": "./bin/covcat.js",
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "bin",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts src/adapters/istanbul.ts",

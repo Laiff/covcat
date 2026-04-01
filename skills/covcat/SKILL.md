@@ -1,4 +1,5 @@
 ---
+name: covcat
 description: >
   covcat - LLM-native coverage-annotated file viewer. Use when the user wants to
   see code coverage information inline with source code, identify test gaps,
