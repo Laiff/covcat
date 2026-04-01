@@ -5,6 +5,7 @@
 # Usage:
 #   ./scripts/score.sh          # human-readable output
 #   ./scripts/score.sh --json   # machine-readable JSON
+#   ./scripts/score.sh --gaps   # scores + LNCAF-annotated source for lowest module
 #
 # Requires: yarn, vitest with @vitest/coverage-v8
 
@@ -12,8 +13,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 JSON_MODE=false
+GAPS_MODE=false
 if [[ "${1:-}" == "--json" ]]; then
   JSON_MODE=true
+elif [[ "${1:-}" == "--gaps" ]]; then
+  GAPS_MODE=true
 fi
 
 # Run tests with coverage, output JSON report
@@ -26,11 +30,20 @@ if [[ ! -f "$COVERAGE_JSON" ]]; then
   exit 1
 fi
 
+# Temp file for gaps mode to pass lowest-module info from node to bash
+GAPS_FILE=""
+if [[ "$GAPS_MODE" == "true" ]]; then
+  GAPS_FILE=$(mktemp)
+  trap 'rm -f "$GAPS_FILE"' EXIT
+fi
+
 # Parse coverage JSON with node (available since we're a node project)
-SCORE_JSON_MODE="$JSON_MODE" node --input-type=module << 'SCORE_SCRIPT'
-import { readFileSync } from "node:fs";
+SCORE_JSON_MODE="$JSON_MODE" SCORE_GAPS_MODE="$GAPS_MODE" SCORE_GAPS_FILE="${GAPS_FILE:-}" node --input-type=module << 'SCORE_SCRIPT'
+import { readFileSync, writeFileSync } from "node:fs";
 
 const jsonMode = process.env.SCORE_JSON_MODE === "true";
+const gapsMode = process.env.SCORE_GAPS_MODE === "true";
+const gapsFile = process.env.SCORE_GAPS_FILE || "";
 const raw = JSON.parse(readFileSync("coverage/coverage-final.json", "utf-8"));
 
 const modules = {};
@@ -120,20 +133,43 @@ if (jsonMode) {
   }, null, 2));
 } else {
   console.log("");
-  console.log("═══════════════════════════════════════════");
-  console.log(`  covcat coverage score: ${score} / 100`);
-  console.log("═══════════════════════════════════════════");
+  console.log("\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550");
+  console.log("  covcat coverage score: " + score + " / 100");
+  console.log("\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550");
   console.log("");
-  console.log(`    statements              ${stmtPct.toFixed(1)}%  (×0.60)`);
-  console.log(`    branches                ${branchPct.toFixed(1)}%  (×0.25)`);
-  console.log(`    functions               ${fnPct.toFixed(1)}%  (×0.15)`);
+  console.log("    statements              " + stmtPct.toFixed(1) + "%  (\u00d70.60)");
+  console.log("    branches                " + branchPct.toFixed(1) + "%  (\u00d70.25)");
+  console.log("    functions               " + fnPct.toFixed(1) + "%  (\u00d70.15)");
   console.log("");
 
   const sorted = Object.entries(byModule).sort((a, b) => a[1].score - b[1].score);
   for (const [name, m] of sorted) {
-    const icon = m.score >= 80 ? "✓" : m.score >= 50 ? "◐" : "✗";
-    console.log(`    ${icon} ${name.padEnd(20)} ${String(m.score).padStart(3)}%  (stmts:${m.stmts}% branch:${m.branches}% fn:${m.fns}%)`);
+    const icon = m.score >= 80 ? "\u2713" : m.score >= 50 ? "\u25d0" : "\u2717";
+    console.log("    " + icon + " " + name.padEnd(20) + " " + String(m.score).padStart(3) + "%  (stmts:" + m.stmts + "% branch:" + m.branches + "% fn:" + m.fns + "%)");
   }
   console.log("");
+
+  // In gaps mode, write lowest module info to temp file for bash to consume
+  if (gapsMode && gapsFile) {
+    const [lowestName, lowestData] = sorted[0];
+    const lowestFiles = lowestData.files.map(f => "src/" + f);
+    writeFileSync(gapsFile, lowestName + "\n" + lowestFiles.join("\n") + "\n");
+  }
 }
 SCORE_SCRIPT
+
+# In gaps mode, run covcat on the lowest module's files
+if [[ "$GAPS_MODE" == "true" && -s "$GAPS_FILE" ]]; then
+  MODULE_NAME=$(head -1 "$GAPS_FILE")
+
+  echo "── Lowest module: ${MODULE_NAME} ──────────────────────────"
+  echo "   Running covcat on ${MODULE_NAME} source files..."
+  echo ""
+
+  tail -n +2 "$GAPS_FILE" | while IFS= read -r f; do
+    [[ -z "$f" ]] && continue
+    echo "─── covcat ${f} ────────────────────────────────────────"
+    npx tsx src/index.ts "$f" 2>/dev/null || echo "(covcat failed for $f)"
+    echo ""
+  done
+fi

@@ -75,22 +75,22 @@ covcat daemon stop        # Shutdown daemon
 
 ### Standard Tier Example
 ```
-/* COV: src/orders.ts | | covered  . uncovered  ? partial
+/* COV: src/orders.ts | | covered  . uncovered  ? partial  [B:x/y]=branches  [FN+/-]=function
    Collected: 2026-04-01 | lines: 5/12 (42%) | branches: 1/4 (25%)
 */
-[FN+]     1->function processOrder(order) {
-|         2->  const validated = validateOrder(order);
-?         3->  if (!validated) {                          [branch: else never taken]
-.         4->    throw new ValidationError('Invalid');
-.         5->  }
-|         6->  const pricing = calculatePrice(order.items);
-?         7->  if (pricing.discount > 0) {                [branch: both paths uncovered]
-.         8->    applyDiscount(pricing);
-.         9->  } else {
-.        10->    pricing.discount = 0;
-.        11->  }
-|        12->  return fulfillOrder(order, pricing);
-         13->}
+[FN+]     1→function processOrder(order) {
+|         2→  const validated = validateOrder(order);
+?         3→  if (!validated) {                          [branch: else never taken]
+.         4→    throw new ValidationError('Invalid');
+.         5→  }
+|         6→  const pricing = calculatePrice(order.items);
+?         7→  if (pricing.discount > 0) {                [branch: both paths uncovered]
+.         8→    applyDiscount(pricing);
+.         9→  } else {
+.        10→    pricing.discount = 0;
+.        11→  }
+|        12→  return fulfillOrder(order, pricing);
+         13→}
 ```
 
 ## Configuration

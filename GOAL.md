@@ -7,6 +7,7 @@ covcat is an LLM-native coverage-annotated file viewer that renders source files
 ```bash
 ./scripts/score.sh          # human-readable
 ./scripts/score.sh --json   # machine-readable
+./scripts/score.sh --gaps   # scores + LNCAF-annotated source for lowest module (agent entry point)
 ```
 
 ### Metric Definition
@@ -25,7 +26,7 @@ Weighted composite across all `src/` files (excluding `src/index.ts` CLI entry).
 
 ### Metric Mutability
 
-- [x] **Locked** — Agent cannot modify `scripts/score.sh`, `vitest.config.ts` coverage settings, or add `/* v8 ignore */` directives. Coverage means coverage.
+- [x] **Locked** — Agent cannot modify the scoring formula in `scripts/score.sh`, `vitest.config.ts` coverage settings, or add `/* v8 ignore */` directives. Coverage means coverage. (Output modes like `--gaps` may be added without changing the fitness function.)
 
 ## Operating Mode
 
@@ -54,46 +55,59 @@ Stop and report when ANY of:
 ```
 repeat:
   0. Read iterations.jsonl if it exists — note what's been tried and what worked
-  1. ./scripts/score.sh --json > /tmp/before.json
-  2. Read by_module scores — find the module with the lowest score
-  3. Use covcat skill to view coverage-annotated source for the target module:
-       /covcat src/<module>/<file>.ts
-     This renders LNCAF inline annotations showing exactly which lines (`.`),
-     branches (`[branch: else never taken]`), and functions (`[FN-]`) are uncovered.
-     Use this output to prioritize which functions/branches to target — don't guess.
-  4. Cross-reference covcat output with existing test files to confirm what's already tested
-  5. Pick the highest-impact action from the Action Catalog, informed by the covcat annotations
-  6. Write the tests — target the specific uncovered lines/branches identified by covcat
-  7. yarn test (quick check — do they pass?)
-  8. Run covcat again on the same file to verify the new tests actually covered the intended lines:
-       /covcat src/<module>/<file>.ts
+  1. ./scripts/score.sh --gaps
+     This single command does three things:
+       a) Runs yarn test:coverage
+       b) Computes composite + per-module scores
+       c) Runs covcat (LNCAF annotation) on every file in the lowest-scoring module
+     The agent sees scores AND the exact uncovered lines/branches/functions in one shot.
+  2. From the LNCAF output, identify targets:
+     - `.` lines → uncovered statements (write tests that execute them)
+     - `? [branch: ...]` lines → partial branches (write tests that take the other path)
+     - `[FN-]` markers → uncovered functions (call them in tests)
+  3. Cross-reference with existing test files to confirm what's already tested
+  4. Pick the highest-impact action from the Action Catalog, informed by the LNCAF annotations
+  5. Write the tests — target the specific uncovered lines/branches from step 2
+  6. yarn test (quick check — do they pass?)
+  7. Verify coverage improved on the target file:
+       npx tsx src/index.ts src/<module>/<file>.ts
      Uncovered markers (`.`) should have flipped to covered (`|`). If not, adjust tests.
-  9. ./scripts/score.sh --json > /tmp/after.json
-  10. Compare: if score improved, commit
-  11. If score unchanged, re-run covcat to identify what's still uncovered — adjust and retry once
-  12. If still unchanged or regressed, revert and move to next action
-  13. Append to iterations.jsonl
+  8. ./scripts/score.sh --json > /tmp/after.json
+  9. Compare: if score improved, commit
+  10. If score unchanged, re-run covcat on the target file to see what's still uncovered — adjust and retry once
+  11. If still unchanged or regressed, revert and move to next action
+  12. Append to iterations.jsonl
 ```
 
-### Tools & Skills Used in Each Iteration
+### Tools Used in Each Iteration
 
-| Tool / Skill | When | Purpose |
-|-------------|------|---------|
-| `./scripts/score.sh --json` | Steps 1, 9 | Machine-readable composite score + per-module breakdown |
+| Tool | When | Purpose |
+|------|------|---------|
+| `./scripts/score.sh --gaps` | Step 1 | **All-in-one**: runs tests, computes scores, and renders LNCAF-annotated source for the lowest module. This is the primary agent entry point. |
+| `./scripts/score.sh --json` | Step 8 | Machine-readable scores for before/after comparison |
+| `npx tsx src/index.ts <file>` | Steps 7, 10 | Run covcat on a specific file via Bash to verify coverage after writing tests |
 | `./scripts/score.sh` | Ad hoc | Human-readable coverage summary |
-| `/covcat <file>` (skill) | Steps 3, 8, 11 | LNCAF-annotated source view — pinpoints exact uncovered lines, branches (`[branch: ...]`), and functions (`[FN-]`). Use **before** writing tests (to target gaps) and **after** (to verify coverage). |
-| `yarn test` | Step 7 | Quick pass/fail check before scoring |
-| `yarn test:coverage` | Ad hoc | Full V8 coverage report when deeper analysis needed |
+| `yarn test` | Step 6 | Quick pass/fail check before scoring |
 
-### Why covcat in the Loop
+### Why `--gaps` matters for agents
 
-covcat is the tool we're testing — but it's also the best tool for *guiding* test writing. Its LNCAF output co-locates coverage data on the same line as source code, so the agent sees exactly:
+Previous iterations proved that agents skip the `/covcat` skill because:
+1. Spawned agents don't have the Skill tool — they work with Read, Write, Edit, Bash, Grep, Glob
+2. Running covcat separately requires knowing which files to target (chicken-and-egg)
+3. Agents defaulted to `score.sh --json` + reading source directly — missing line-level gap data
+
+`./scripts/score.sh --gaps` solves all three problems in one Bash command:
+- **No Skill tool needed** — it's a plain Bash command agents already use
+- **No file guessing** — score.sh identifies the lowest module and runs covcat on its files automatically
+- **Scores + LNCAF in one output** — agent sees the composite score, per-module breakdown, AND the exact uncovered lines with directional branch annotations
+
+The LNCAF output co-locates coverage on the same line as source code:
 - `|` — covered (skip)
 - `.` — uncovered statement (write a test that exercises this line)
 - `? [branch: else never taken]` — partial branch (write a test that takes the other path)
 - `[FN-] functionName` — uncovered function (call it in a test)
 
-This creates a feedback loop: run covcat → see gaps → write targeted tests → run covcat again → confirm gaps closed.
+This creates a closed feedback loop: `--gaps` → see gaps → write targeted tests → `npx tsx` to verify → `--json` to score.
 
 Commit messages: `[COV:39→45] core: add tests for config loader and discovery`
 
