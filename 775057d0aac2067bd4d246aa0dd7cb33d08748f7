@@ -1,0 +1,43 @@
+node:
+  topic: project-scaffold - feat
+  goal: establish TypeScript project foundation with build toolchain
+  delta_s: 0.30
+  zone: safe
+  lambda: convergent
+  insight: project skeleton with Yarn 4 PnP, TypeScript strict, Vitest v4, ES2022 target — ~80 authored lines, ~2765 generated
+  type: hard
+  bridge: bare repo → fully configured TypeScript project with build, test, and lint
+  speculative: no
+  metrics:
+    W_c: -0.15
+    P: 0.88
+    E_res: 0.92
+    BBMC_residue: 0.08
+    infrastructure_enhancement: build toolchain and dependency management
+
+analysis:
+  delta_s:
+    value: 0.30
+    zone: safe
+    impact: 2845 total lines but ~2765 generated (yarn.lock, yarn release); 80 authored lines across `package.json`, `tsconfig.json`, `vitest.config.ts`, `bin/covcat.js`, `.yarnrc.yml`
+
+  lambda:
+    pattern: convergent
+    reasoning: standard project scaffolding, well-established patterns
+
+  bbpf:
+    bridge: bare repo → configured project
+    paths:
+      - path_1: Yarn 4 + TypeScript + Vitest (selected)
+
+  bbmc:
+    residue: 0.08
+    assessment: mostly generated content, low semantic density
+
+  semantic_bridge:
+    from: gitignore-only repository
+    to: buildable TypeScript project with test framework
+
+memory:
+  action: record
+  reason: foundational project structure, all subsequent code depends on this
