@@ -1,0 +1,43 @@
+node:
+  topic: renderer - feat
+  goal: implement 3-tier LNCAF annotation renderer with gutter markers and branch suffixes
+  delta_s: 0.42
+  zone: transit
+  lambda: convergent
+  insight: single-file renderer producing compact (`|.?` gutter), standard (`[FN+]` + `[branch: ...]`), and verbose (hit counts + gap ranges) tiers — embodies LNCAF design principles of co-location, asymmetric density, directional encoding, and prefix placement
+  type: hard
+  bridge: parsed coverage data → human/LLM-readable annotated output
+  speculative: no
+  metrics:
+    W_c: 0.08
+    P: 0.85
+    E_res: 0.88
+    BBMC_residue: 0.10
+    infrastructure_enhancement: core output rendering with research-backed format
+
+analysis:
+  delta_s:
+    value: 0.42
+    zone: transit
+    impact: 242 lines in single file `renderer.ts` — focused, high-density implementation
+
+  lambda:
+    pattern: convergent
+    reasoning: single component with clear responsibility, three tiers but unified rendering logic
+
+  bbpf:
+    bridge: parsed `FileCoverage` → annotated source output
+    paths:
+      - path_1: three-tier renderer with gutter markers (selected)
+
+  bbmc:
+    residue: 0.10
+    assessment: clean single-responsibility implementation
+
+  semantic_bridge:
+    from: coverage data in memory with no output mechanism
+    to: three-tier LNCAF-formatted annotated source rendering
+
+memory:
+  action: record
+  reason: core differentiator of covcat — the LNCAF rendering is the product's primary value
