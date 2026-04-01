@@ -179,4 +179,106 @@ describe('runPipeline', () => {
       expect(result.hasCoverage).toBe(false);
     });
   });
+
+  describe('explicit options defaults', () => {
+    it('uses provided additionalCandidates and maxDepth', async () => {
+      const srcFile = join(tmpDir, 'opts.ts');
+      writeFileSync(srcFile, 'const x = 1;\n');
+
+      const result = await runPipeline(srcFile, {
+        tier: 'standard',
+        additionalCandidates: ['nonexistent/coverage.json'],
+        maxDepth: 3,
+      });
+
+      expect(result.hasCoverage).toBe(false);
+      expect(result.output).toContain('1->');
+    });
+
+    it('passes showBranchDetails=false and showHitCounts=true', async () => {
+      const result = await runPipeline(UTILS_FIXTURE, {
+        tier: 'verbose',
+        coveragePath: ISTANBUL_FIXTURE,
+        showBranchDetails: false,
+        showHitCounts: true,
+      });
+
+      expect(result.hasCoverage).toBe(true);
+      // With showBranchDetails=false, no branch annotations should appear
+      expect(result.output).not.toContain('[branch:');
+      // showHitCounts=true in verbose should show hit counts
+      expect(result.output).toContain('[FN+:42]');
+    });
+  });
+
+  describe('summary with zero totals', () => {
+    it('returns summary with 0.0 percentages for empty coverage', async () => {
+      // Create a coverage file where the source has no executable lines
+      const covContent = JSON.stringify({
+        [resolve(tmpDir, 'empty.ts')]: {
+          path: resolve(tmpDir, 'empty.ts'),
+          statementMap: {},
+          fnMap: {},
+          branchMap: {},
+          s: {},
+          f: {},
+          b: {},
+          l: {},
+        },
+      });
+      const covFile = join(tmpDir, 'coverage-final.json');
+      writeFileSync(covFile, covContent);
+
+      const srcFile = join(tmpDir, 'empty.ts');
+      writeFileSync(srcFile, '// empty\n');
+
+      const result = await runPipeline(srcFile, {
+        tier: 'standard',
+        coveragePath: covFile,
+      });
+
+      // Coverage found but no executable lines
+      expect(result.hasCoverage).toBe(true);
+      expect(result.summary).toBeDefined();
+      expect(result.summary!.linePct).toBe('0.0');
+      expect(result.summary!.branchPct).toBe('0.0');
+      expect(result.summary!.linesTotal).toBe(0);
+      expect(result.summary!.linesCovered).toBe(0);
+    });
+  });
+
+  describe('coverage found but no match for source file', () => {
+    it('returns hasCoverage false when no path matches', async () => {
+      // Coverage file maps a completely different file
+      const covContent = JSON.stringify({
+        '/completely/different/file.ts': {
+          path: '/completely/different/file.ts',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 20 } },
+          },
+          fnMap: {},
+          branchMap: {},
+          s: { '0': 1 },
+          f: {},
+          b: {},
+          l: { '1': 1 },
+        },
+      });
+      const covFile = join(tmpDir, 'coverage-final.json');
+      writeFileSync(covFile, covContent);
+
+      // Source file has a name that won't match by suffix or filename
+      const srcFile = join(tmpDir, 'unique_no_match_xyz.ts');
+      writeFileSync(srcFile, 'const x = 1;\n');
+
+      const result = await runPipeline(srcFile, {
+        tier: 'standard',
+        coveragePath: covFile,
+      });
+
+      // Coverage file was found but no path matched the source
+      expect(result.hasCoverage).toBe(false);
+      expect(result.coverageFilePath).toBe(resolve(covFile));
+    });
+  });
 });

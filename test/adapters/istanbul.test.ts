@@ -332,5 +332,182 @@ describe('IstanbulAdapter', () => {
       expect(line1.functionEntry!.functionName).toBeNull();
       expect(line1.functionEntry!.hitCount).toBe(5);
     });
+
+    it('handles cond-expr with consequent never taken', async () => {
+      const coverage = JSON.stringify({
+        '/test/cond.ts': {
+          path: '/test/cond.ts',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 30 } },
+          },
+          fnMap: {},
+          branchMap: {
+            '0': {
+              loc: { start: { line: 1 } },
+              type: 'cond-expr',
+              locations: [
+                { start: { line: 1 } },
+                { start: { line: 1 } },
+              ],
+              line: 1,
+            },
+          },
+          s: { '0': 10 },
+          f: {},
+          b: { '0': [0, 10] },
+        },
+      });
+
+      const map = await adapter.parse('cov.json', coverage);
+      const cov = map.get('/test/cond.ts')!;
+      const line1 = cov.lines.get(1)!;
+
+      expect(line1.branchData!.uncoveredBranchDescriptions).toContain('consequent never taken');
+    });
+
+    it('sets uncoveredBranchDescriptions to null when all branches covered', async () => {
+      const coverage = JSON.stringify({
+        '/test/allcov.ts': {
+          path: '/test/allcov.ts',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 30 } },
+          },
+          fnMap: {},
+          branchMap: {
+            '0': {
+              loc: { start: { line: 1 } },
+              type: 'if',
+              locations: [
+                { start: { line: 1 } },
+                { start: { line: 1 } },
+              ],
+              line: 1,
+            },
+          },
+          s: { '0': 10 },
+          f: {},
+          b: { '0': [5, 5] },
+        },
+      });
+
+      const map = await adapter.parse('cov.json', coverage);
+      const cov = map.get('/test/allcov.ts')!;
+      const line1 = cov.lines.get(1)!;
+
+      // All branches covered → descriptions list empty → null stored
+      expect(line1.branchData!.totalBranches).toBe(2);
+      expect(line1.branchData!.coveredBranches).toBe(2);
+      expect(line1.branchData!.uncoveredBranchDescriptions).toBeNull();
+    });
+
+    it('handles uncovered function (hitCount 0) in summary', async () => {
+      const coverage = JSON.stringify({
+        '/test/uncov-fn.ts': {
+          path: '/test/uncov-fn.ts',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 20 } },
+          },
+          fnMap: {
+            '0': {
+              name: 'unused',
+              decl: { start: { line: 1 } },
+              loc: { start: { line: 1 }, end: { line: 3 } },
+              line: 1,
+            },
+          },
+          branchMap: {},
+          s: { '0': 0 },
+          f: { '0': 0 },
+          b: {},
+          l: { '1': 0 },
+        },
+      });
+
+      const map = await adapter.parse('cov.json', coverage);
+      const cov = map.get('/test/uncov-fn.ts')!;
+
+      expect(cov.summary.functionsTotal).toBe(1);
+      expect(cov.summary.functionsCovered).toBe(0);
+    });
+
+    it('detects .jsx as javascript', async () => {
+      const coverage = JSON.stringify({
+        '/test/app.jsx': {
+          path: '/test/app.jsx',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 20 } },
+          },
+          fnMap: {},
+          branchMap: {},
+          s: { '0': 1 },
+          f: {},
+          b: {},
+        },
+      });
+
+      const map = await adapter.parse('cov.json', coverage);
+      const cov = map.get('/test/app.jsx')!;
+      expect(cov.source.language).toBe('javascript');
+    });
+
+    it('detects .tsx as typescript', async () => {
+      const coverage = JSON.stringify({
+        '/test/app.tsx': {
+          path: '/test/app.tsx',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 20 } },
+          },
+          fnMap: {},
+          branchMap: {},
+          s: { '0': 1 },
+          f: {},
+          b: {},
+        },
+      });
+
+      const map = await adapter.parse('cov.json', coverage);
+      const cov = map.get('/test/app.tsx')!;
+      expect(cov.source.language).toBe('typescript');
+    });
+
+    it('detects .mjs as javascript', async () => {
+      const coverage = JSON.stringify({
+        '/test/app.mjs': {
+          path: '/test/app.mjs',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 20 } },
+          },
+          fnMap: {},
+          branchMap: {},
+          s: { '0': 1 },
+          f: {},
+          b: {},
+        },
+      });
+
+      const map = await adapter.parse('cov.json', coverage);
+      const cov = map.get('/test/app.mjs')!;
+      expect(cov.source.language).toBe('javascript');
+    });
+
+    it('detects .cjs as javascript', async () => {
+      const coverage = JSON.stringify({
+        '/test/app.cjs': {
+          path: '/test/app.cjs',
+          statementMap: {
+            '0': { start: { line: 1, column: 0 }, end: { line: 1, column: 20 } },
+          },
+          fnMap: {},
+          branchMap: {},
+          s: { '0': 1 },
+          f: {},
+          b: {},
+        },
+      });
+
+      const map = await adapter.parse('cov.json', coverage);
+      const cov = map.get('/test/app.cjs')!;
+      expect(cov.source.language).toBe('javascript');
+    });
   });
 });

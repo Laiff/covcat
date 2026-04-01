@@ -154,5 +154,51 @@ describe('LcovAdapter', () => {
     it('detects LCOV by \\nSF: in content preview', () => {
       expect(adapter.canParse('data.txt', 'header\nSF:/test/file.ts')).toBe(true);
     });
+
+    it('detects LCOV by .info extension regardless of content', () => {
+      expect(adapter.canParse('coverage.info', '')).toBe(true);
+    });
+
+    it('handles uncovered function (FNDA count 0) in summary', async () => {
+      const lcovContent = [
+        'TN:test',
+        'SF:/test/fn.ts',
+        'FN:1,covered',
+        'FN:5,uncovered',
+        'FNDA:3,covered',
+        'FNDA:0,uncovered',
+        'FNF:2',
+        'FNH:1',
+        'DA:1,3',
+        'DA:5,0',
+        'LF:2',
+        'LH:1',
+        'end_of_record',
+      ].join('\n');
+
+      const map = await adapter.parse('lcov.info', lcovContent);
+      const coverage = map.get('/test/fn.ts')!;
+
+      expect(coverage.summary.functionsTotal).toBe(2);
+      expect(coverage.summary.functionsCovered).toBe(1);
+    });
+
+    it('handles FNDA with hitCount for function whose FN was not provided', async () => {
+      const lcovContent = [
+        'TN:test',
+        'SF:/test/orphan.ts',
+        'FNDA:5,orphanFn',
+        'DA:1,5',
+        'LF:1',
+        'LH:1',
+        'end_of_record',
+      ].join('\n');
+
+      const map = await adapter.parse('lcov.info', lcovContent);
+      const coverage = map.get('/test/orphan.ts')!;
+
+      // orphanFn has FNDA but no FN line, so no fnByLine entry
+      expect(coverage.lines.get(1)!.functionEntry).toBeNull();
+    });
   });
 });

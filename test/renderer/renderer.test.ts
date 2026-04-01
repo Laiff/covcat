@@ -372,4 +372,178 @@ describe('LNCAF Renderer', () => {
       expect(output).toContain(longLine + '  [branch: else never taken]');
     });
   });
+
+  describe('verbose uncovered single-line gaps', () => {
+    it('renders single-line gap as Lx (not range) in verbose legend', () => {
+      const lines = new Map<number, LineCoverage>();
+      // Line 1: covered
+      lines.set(1, {
+        lineNumber: 1,
+        hitCount: 5,
+        isExecutable: true,
+        hasBranches: false,
+        branchData: null,
+        functionEntry: null,
+      });
+      // Line 3: uncovered (single gap, not contiguous with any other)
+      lines.set(3, {
+        lineNumber: 3,
+        hitCount: 0,
+        isExecutable: true,
+        hasBranches: false,
+        branchData: null,
+        functionEntry: null,
+      });
+      // Line 5: uncovered (another single gap)
+      lines.set(5, {
+        lineNumber: 5,
+        hitCount: 0,
+        isExecutable: true,
+        hasBranches: false,
+        branchData: null,
+        functionEntry: null,
+      });
+
+      const coverage: FileCoverage = {
+        filePath: '/test/singles.ts',
+        sourceHash: null,
+        collectedAt: null,
+        source: { language: 'typescript', tool: 'istanbul', sourceFormat: 'istanbul-json' },
+        lines,
+        summary: {
+          linesTotal: 3, linesCovered: 1,
+          branchesTotal: 0, branchesCovered: 0,
+          functionsTotal: 0, functionsCovered: 0,
+        },
+      };
+
+      const output = renderAnnotatedSource(
+        ['const a = 1;', '', 'const b = 2;', '', 'const c = 3;'],
+        coverage,
+        { tier: 'verbose', showHitCounts: true },
+      );
+
+      // Should have single-line gaps: L3, L5 (not ranges)
+      expect(output).toContain('Top gaps:');
+      expect(output).toContain('L3');
+      expect(output).toContain('L5');
+    });
+  });
+
+  describe('verbose legend with no gaps', () => {
+    it('does not include "Top gaps:" when all lines are covered', () => {
+      const lines = new Map<number, LineCoverage>();
+      lines.set(1, {
+        lineNumber: 1,
+        hitCount: 5,
+        isExecutable: true,
+        hasBranches: false,
+        branchData: null,
+        functionEntry: null,
+      });
+
+      const coverage: FileCoverage = {
+        filePath: '/test/allcov.ts',
+        sourceHash: null,
+        collectedAt: null,
+        source: { language: 'typescript', tool: 'istanbul', sourceFormat: 'istanbul-json' },
+        lines,
+        summary: {
+          linesTotal: 1, linesCovered: 1,
+          branchesTotal: 0, branchesCovered: 0,
+          functionsTotal: 0, functionsCovered: 0,
+        },
+      };
+
+      const output = renderAnnotatedSource(
+        ['const x = 1;'],
+        coverage,
+        { tier: 'verbose', showHitCounts: true },
+      );
+
+      // No gaps → no "Top gaps:" line
+      expect(output).not.toContain('Top gaps:');
+    });
+  });
+
+  describe('non-executable line via isExecutable=false', () => {
+    it('renders space gutter for isExecutable=false lines', () => {
+      const lines = new Map<number, LineCoverage>();
+      lines.set(1, {
+        lineNumber: 1,
+        hitCount: 0,
+        isExecutable: false,
+        hasBranches: false,
+        branchData: null,
+        functionEntry: null,
+      });
+
+      const coverage: FileCoverage = {
+        filePath: '/test/ne.ts',
+        sourceHash: null,
+        collectedAt: null,
+        source: { language: 'typescript', tool: 'istanbul', sourceFormat: 'istanbul-json' },
+        lines,
+        summary: {
+          linesTotal: 0, linesCovered: 0,
+          branchesTotal: 0, branchesCovered: 0,
+          functionsTotal: 0, functionsCovered: 0,
+        },
+      };
+
+      const output = renderAnnotatedSource(
+        ['// comment'],
+        coverage,
+        { tier: 'standard' },
+      );
+
+      // Non-executable line should have space gutter, not . or |
+      const outputLines = output.split('\n');
+      const dataLine = outputLines.find(l => l.includes('// comment'));
+      expect(dataLine).toBeDefined();
+      // Should start with space padding (not | or . or ?)
+      expect(dataLine!).toMatch(/^\s+1->\/\/ comment$/);
+    });
+  });
+
+  describe('verbose hit count with FN- marker', () => {
+    it('renders [FN-] with padding in verbose+hitCounts mode for uncovered function', () => {
+      const lines = new Map<number, LineCoverage>();
+      lines.set(1, {
+        lineNumber: 1,
+        hitCount: 0,
+        isExecutable: true,
+        hasBranches: false,
+        branchData: null,
+        functionEntry: {
+          functionName: 'unused',
+          hitCount: 0,
+          endLine: 3,
+          isSynthetic: false,
+        },
+      });
+
+      const coverage: FileCoverage = {
+        filePath: '/test/fn.ts',
+        sourceHash: null,
+        collectedAt: null,
+        source: { language: 'typescript', tool: 'istanbul', sourceFormat: 'istanbul-json' },
+        lines,
+        summary: {
+          linesTotal: 1, linesCovered: 0,
+          branchesTotal: 0, branchesCovered: 0,
+          functionsTotal: 1, functionsCovered: 0,
+        },
+      };
+
+      const output = renderAnnotatedSource(
+        ['function unused() {'],
+        coverage,
+        { tier: 'verbose', showHitCounts: true },
+      );
+
+      // In verbose+hitCounts, uncovered fn should render [FN-] with padding
+      expect(output).toContain('[FN-]');
+    });
+  });
 });
