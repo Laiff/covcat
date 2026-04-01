@@ -1,0 +1,43 @@
+node:
+  topic: coverage-fitness - chore
+  goal: add coverage scoring fitness function and improvement goal documentation
+  delta_s: 0.42
+  zone: transit
+  lambda: convergent
+  insight: locked fitness function — `score.sh` (139 lines) computes weighted coverage score (0-100) from line/branch/function metrics; `GOAL.md` (174 lines) documents improvement targets and methodology; both are immutable constraints per project conventions
+  type: hard
+  bridge: unmeasured coverage → quantified fitness function with documented goals
+  speculative: no
+  metrics:
+    W_c: 0.05
+    P: 0.85
+    E_res: 0.90
+    BBMC_residue: 0.10
+    infrastructure_enhancement: coverage measurement and improvement tracking
+
+analysis:
+  delta_s:
+    value: 0.42
+    zone: transit
+    impact: 313 lines across 2 files — `GOAL.md` (174), `scripts/score.sh` (139)
+
+  lambda:
+    pattern: convergent
+    reasoning: establishing measurement baseline, single clear direction
+
+  bbpf:
+    bridge: no coverage metrics → scored fitness function
+    paths:
+      - path_1: bash scoring script + goal doc (selected)
+
+  bbmc:
+    residue: 0.10
+    assessment: clean separation between goal documentation and scoring implementation
+
+  semantic_bridge:
+    from: project without coverage quality metrics
+    to: locked fitness function with documented improvement goals
+
+memory:
+  action: record
+  reason: defines the immutable measurement standard for the project
