@@ -1,0 +1,44 @@
+node:
+  topic: core-types - feat
+  goal: define LNCAF type system, YAML config loader, and coverage file discovery
+  delta_s: 0.45
+  zone: transit
+  lambda: divergent
+  insight: three foundational modules establishing domain model — `LineCoverage`, `BranchData`, `FunctionEntry`, `FileCoverage` types, zod-validated config, 16-path coverage discovery
+  type: hard
+  bridge: empty src → core domain abstractions that all layers depend on
+  speculative: no
+  metrics:
+    W_c: 0.10
+    P: 0.82
+    E_res: 0.88
+    BBMC_residue: 0.12
+    infrastructure_enhancement: domain model and configuration layer
+
+analysis:
+  delta_s:
+    value: 0.45
+    zone: transit
+    impact: 384 lines across 3 core files — `types.ts` (108), `config.ts` (151), `discovery.ts` (125)
+
+  lambda:
+    pattern: divergent
+    reasoning: establishing multiple parallel abstractions — type system, config, and discovery are orthogonal concerns
+
+  bbpf:
+    bridge: no domain model → typed coverage abstraction layer
+    paths:
+      - path_1: unified type system with zod validation (selected)
+      - path_2: separate unvalidated interfaces (rejected)
+
+  bbmc:
+    residue: 0.12
+    assessment: clean separation of concerns, no redundancy
+
+  semantic_bridge:
+    from: scaffolded project with no source code
+    to: core domain types, config loader, and coverage file discovery
+
+memory:
+  action: record
+  reason: foundational domain model, all adapters and renderer depend on these types
