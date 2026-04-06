@@ -1,0 +1,58 @@
+node:
+  topic: deps - chore (yarn toolchain migration)
+  goal: remove vendored Yarn binary and migrate to npm-managed toolchain
+  delta_s: 0.58
+  zone: transit
+  lambda: convergent
+  insight: >
+    Vendored Yarn binary removed from VCS; configuration consolidated to
+    rely on corepack/npm-managed toolchain. yarn.lock fully regenerated
+    (mechanical). True semantic change is moderate despite line-count volume.
+  type: hard
+  bridge: vendored `.yarn/releases/yarn-4.13.0.cjs` → npm-managed Yarn via `packageManager` field
+  speculative: no
+  metrics:
+    W_c: -0.22
+    P: 0.85
+    E_res: 0.88
+    BBMC_residue: 0.12
+    infrastructure_enhancement: >
+      Removes 940-line binary blob from git history going forward;
+      lockfile regenerated cleanly under new toolchain
+
+analysis:
+  delta_s:
+    value: 0.58
+    zone: transit
+    impact: >
+      Raw line count >1000 suggests danger, but yarn.lock is auto-generated
+      (mechanical, not semantic). Meaningful human-authored changes total ~10 lines.
+      Weighted delta_s lands in transit (0.55-0.60).
+
+  lambda:
+    pattern: convergent
+    reasoning: >
+      All changes converge on a single goal: eliminating the vendored binary
+      and stabilising the toolchain. No divergent exploration paths.
+
+  bbpf:
+    bridge: toolchain consolidation path selected over vendored-binary maintenance
+    paths:
+      - path_1: keep vendored binary, pin version in .yarnrc.yml
+      - path_2: remove binary, rely on corepack/packageManager field (chosen)
+
+  bbmc:
+    residue: 0.12
+    assessment: >
+      Low residue. yarn.lock churn is auto-generated noise; semantic content
+      is clean and well-scoped.
+
+  semantic_bridge:
+    from: Yarn 4.13.0 binary vendored in `.yarn/releases/` with `yarnPath` config
+    to: npm/corepack-managed Yarn via `package.json` `packageManager` field
+
+memory:
+  action: record
+  reason: >
+    Toolchain migration is a meaningful infrastructure checkpoint worth
+    preserving in semantic memory for future dependency debugging context.
